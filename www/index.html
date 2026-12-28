@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Murz RP Mobile</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; }
+    body { background: linear-gradient(135deg, #1a1a2e, #16213e); color: #fff; height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+    
+    /* Верхняя панель HUD */
+    .hud { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(0,0,0,0.4); }
+    .player-info { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 45px; height: 45px; border-radius: 50%; background: #ff9f43; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid #fff; }
+    .money { color: #2ecc71; font-weight: bold; font-size: 18px; }
+    .admin-badge { background: #e74c3c; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
+
+    /* Центральная зона с персонажем */
+    .game-world { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+    .character-card { background: rgba(255,255,255,0.08); padding: 25px; border-radius: 20px; text-align: center; border: 1px solid rgba(255,255,255,0.15); width: 260px; }
+    .char-skin { font-size: 80px; margin-bottom: 10px; }
+    .char-name { font-size: 20px; font-weight: bold; }
+    .char-status { font-size: 13px; color: #aaa; margin-top: 5px; }
+
+    /* Нижние кнопки управления */
+    .controls { display: flex; justify-content: space-around; padding: 15px; background: rgba(0,0,0,0.5); }
+    .btn { padding: 12px 20px; border: none; border-radius: 12px; font-weight: bold; font-size: 15px; color: #fff; cursor: pointer; }
+    .btn-phone { background: #3498db; }
+    .btn-work { background: #2ecc71; }
+    .btn-admin { background: #e74c3c; }
+
+    /* Модальные окна (Телефон и Админка) */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; z-index: 10; }
+    .modal.active { display: flex; }
+    
+    /* Телефон и МурзБанк */
+    .phone { width: 310px; height: 520px; background: #111; border: 4px solid #444; border-radius: 30px; padding: 18px; display: flex; flex-direction: column; }
+    .phone-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    .murz-card { background: linear-gradient(135deg, #ff7e5f, #feb47b); color: #1a1a1a; padding: 18px; border-radius: 18px; box-shadow: 0 8px 20px rgba(255,126,95,0.3); margin-bottom: 15px; }
+    .murz-logo { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 18px; }
+    .cat-icon { font-size: 28px; background: #fff; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+    .card-balance { font-size: 26px; font-weight: bold; margin: 15px 0 5px; }
+    .card-num { font-size: 12px; opacity: 0.8; letter-spacing: 2px; }
+    
+    .bank-actions { display: flex; flex-direction: column; gap: 10px; }
+    .input-box { padding: 10px; border-radius: 10px; border: none; background: #222; color: #fff; }
+    .btn-murz { background: #ff7e5f; color: #111; padding: 12px; border: none; border-radius: 10px; font-weight: bold; }
+
+    /* Админ-панель */
+    .admin-panel { width: 320px; background: #1e1e2f; border: 2px solid #e74c3c; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .admin-title { color: #e74c3c; font-weight: bold; font-size: 18px; text-align: center; }
+    .admin-btn { background: #2c2c44; color: #fff; border: 1px solid #444; padding: 10px; border-radius: 10px; text-align: left; }
+    .close-btn { background: #555; color: #fff; border: none; padding: 10px; border-radius: 10px; margin-top: auto; }
+    
+    /* Уведомления (Чат/Лог) */
+    .chat-log { position: absolute; top: 10px; left: 10px; right: 10px; font-size: 13px; color: #f1c40f; text-shadow: 1px 1px 2px #000; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Верхняя панель -->
+  <div class="hud">
+    <div class="player-info">
+      <div class="avatar" id="hud-avatar">😎</div>
+      <div>
+        <div><b id="player-nick">Murz_Admin</b> <span class="admin-badge">LVL 6</span></div>
+        <div class="money">Наличные: $<span id="cash-val">5000</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Игровой экран -->
+  <div class="game-world">
+    <div class="chat-log" id="chat-log">[Сервер]: Добро пожаловать на Murz RP!</div>
+    <div class="character-card">
+      <div class="char-skin" id="main-skin">😎</div>
+      <div class="char-name" id="skin-title">Скин: Мажор</div>
+      <div class="char-status">Локация: Площадь МурзБанка</div>
+    </div>
+  </div>
+
+  <!-- Кнопки внизу -->
+  <div class="controls">
+    <button class="btn btn-phone" onclick="openModal('phone-modal')">📱 МурзБанк</button>
+    <button class="btn btn-work" onclick="work()">💼 Заработать</button>
+    <button class="btn btn-admin" onclick="openModal('admin-modal')">🛡️ Админка</button>
+  </div>
+
+  <!-- Окно Телефона (МурзБанк) -->
+  <div class="modal" id="phone-modal">
+    <div class="phone">
+      <div class="phone-header">
+        <span>📶 5G MurzTel</span>
+        <span>100% 🔋</span>
+      </div>
+      <div class="murz-card">
+        <div class="murz-logo">
+          <span>МурзБанк</span>
+          <div class="cat-icon">🐱</div>
+        </div>
+        <div class="card-balance">$<span id="bank-val">25000</span></div>
+        <div class="card-num">4400 •••• •••• 7777 | Мурз-Премиум</div>
+      </div>
+      <div class="bank-actions">
+        <input type="number" id="transfer-amount" class="input-box" placeholder="Сумма ($)">
+        <button class="btn-murz" onclick="depositMoney()">Положить наличные на карту</button>
+        <button class="btn-murz" style="background:#feca57;" onclick="withdrawMoney()">Снять с карты МурзБанка</button>
+      </div>
+      <button class="close-btn" onclick="closeModal('phone-modal')">Закрыть телефон</button>
+    </div>
+  </div>
+
+  <!-- Окно Админ-панели -->
+  <div class="modal" id="admin-modal">
+    <div class="admin-panel">
+      <div class="admin-title">🛡️ АДМИН-ПАНЕЛЬ (6 LVL)</div>
+      <button class="admin-btn" onclick="adminGiveMoney()">💸 Выдать себе $50,000 (/givemoney)</button>
+      <button class="admin-btn" onclick="adminChangeSkin()">👕 Сменить образ персонажа (/setskin)</button>
+      <button class="admin-btn" onclick="adminAnnounce()">📢 Общий чат от имени ГА (/ao)</button>
+      <button class="close-btn" onclick="closeModal('admin-modal')">Закрыть админку</button>
+    </div>
+  </div>
+
+  <script>
+    let cash = 5000;
+    let bank = 25000;
+    const skins = [
+      { icon: '😎', name: 'Скин: Мажор' },
+      { icon: '🕵️', name: 'Скин: Агент ФСБ' },
+      { icon: '🥷', name: 'Скин: Авторитет' },
+      { icon: '👩‍🎤', name: 'Скин: Звезда' },
+      { icon: '🐱', name: 'Скин: Талисман МурзБанка' }
+    ];
+    let currentSkin = 0;
+
+    function log(msg) {
+      document.getElementById('chat-log').innerText = msg;
+    }
+
+    function updateUI() {
+      document.getElementById('cash-val').innerText = cash;
+      document.getElementById('bank-val').innerText = bank;
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+    function work() {
+      cash += 1500;
+      updateUI();
+      log('[Работа]: Вы выполнили заказ и получили +$1,500!');
+    }
+
+    function depositMoney() {
+      let amt = parseInt(document.getElementById('transfer-amount').value);
+      if (amt > 0 && cash >= amt) {
+        cash -= amt;
+        bank += amt;
+        updateUI();
+        log('[МурзБанк]: Счет пополнен на $' + amt + ' 🐱');
+      } else {
+        log('[МурзБанк]: Недостаточно наличных или неверная сумма!');
+      }
+    }
+
+    function withdrawMoney() {
+      let amt = parseInt(document.getElementById('transfer-amount').value);
+      if (amt > 0 && bank >= amt) {
+        bank -= amt;
+        cash += amt;
+        updateUI();
+        log('[МурзБанк]: Снято $' + amt + ' с карты 🐱');
+      } else {
+        log('[МурзБанк]: Недостаточно средств на карте!');
+      }
+    }
+
+    function adminGiveMoney() {
+      cash += 50000;
+      updateUI();
+      log('[Админ]: Вы выдали себе $50,000.');
+      closeModal('admin-modal');
+    }
+
+    function adminChangeSkin() {
+      currentSkin = (currentSkin + 1) % skins.length;
+      document.getElementById('main-skin').innerText = skins[currentSkin].icon;
+      document.getElementById('hud-avatar').innerText = skins[currentSkin].icon;
+      document.getElementById('skin-title').innerText = skins[currentSkin].name;
+      log('[Админ]: Вы сменили скин на «' + skins[currentSkin].name + '»');
+    }
+
+    function adminAnnounce() {
+      log('[ГА Murz_Admin]: Открытие МурзБанка! Всем бонус!');
+      closeModal('admin-modal');
+    }
+  </script>
+</body>
+</html>
