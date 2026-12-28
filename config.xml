@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.murzrp.game" version="1.0.0" xmlns="http://w3.org" xmlns:cdv="http://apache.org">
+    <name>Murz RP</name>
+    <description>Мобильная игра с МурзБанком и админкой</description>
+    <author>Murz Dev</author>
+    <content src="index.html" />
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <preference name="Orientation" value="portrait" />
+    <preference name="Fullscreen" value="true" />
+</widget>
